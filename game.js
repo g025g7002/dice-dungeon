@@ -16,6 +16,9 @@
   };
   const DIR_ORDER = ['north', 'east', 'south', 'west'];
 
+  // 每颗骰子展开道路的专属描边颜色（避开格子类型用色，保证暗底可辨识）
+  const DIE_FRAME_COLORS = ['#ffd166', '#5ce0b8', '#ff7ad9', '#7aa5ff'];
+
   // 标准骰子标号：idx 0..5 => 1..6 号面，严格 1对6、2对5、3对4
   const CUBE_SLOT_META = [
     { id: 0, num: 1, oppId: 5, oppNum: 6, pairText: '1对6' },
@@ -605,6 +608,7 @@
           kind: 'empty',
           faceKey: null,
           faceNum: null,
+          dieIdx: null,
           visited: false,
           consumed: false,
           isAnchor: false,
@@ -1007,6 +1011,7 @@
       cell.kind = 'road';
       cell.faceKey = die.faces[u.faceId];
       cell.faceNum = u.faceId + 1;
+      cell.dieIdx = state.activeDieIdx;
       cell.visited = false;
       cell.consumed = false;
       cell.isAnchor = i === 0;
@@ -2058,6 +2063,38 @@
     }
   }
 
+  // 为某骰子展开的格子绘制"组外轮廓"：仅在与同骰子格不相邻的边上画专属颜色内嵌描边
+  function addDieFrameOutline(cellEl, dieIdx, r, c, unfoldedMap) {
+    if (dieIdx === null || dieIdx === undefined) return;
+    const color = DIE_FRAME_COLORS[dieIdx % DIE_FRAME_COLORS.length];
+    const parts = [];
+    for (const dir of DIR_ORDER) {
+      const nr = r + DIRS[dir].dr;
+      const nc = c + DIRS[dir].dc;
+      let sameGroup = false;
+      if (inBounds(nr, nc)) {
+        const key = `${nr},${nc}`;
+        if (unfoldedMap && unfoldedMap.has(key)) {
+          sameGroup = true;
+        } else {
+          const nCell = state.board[nr][nc];
+          sameGroup = nCell.kind === 'road' && nCell.dieIdx === dieIdx;
+        }
+      }
+      if (!sameGroup) {
+        if (dir === 'north') parts.push(`inset 0 3px 0 0 ${color}`);
+        else if (dir === 'south') parts.push(`inset 0 -3px 0 0 ${color}`);
+        else if (dir === 'west') parts.push(`inset 3px 0 0 0 ${color}`);
+        else parts.push(`inset -3px 0 0 0 ${color}`);
+      }
+    }
+    if (!parts.length) return;
+    const frame = document.createElement('span');
+    frame.className = 'die-frame';
+    frame.style.boxShadow = parts.join(', ');
+    cellEl.appendChild(frame);
+  }
+
   function renderBoard() {
     const gridEl = document.getElementById('gridBoard');
     gridEl.innerHTML = '';
@@ -2163,6 +2200,7 @@
                 state: cell.visited ? t('ins.roadVisited') : t('ins.roadUnvisited'),
               })
             );
+          addDieFrameOutline(div, cell.dieIdx, r, c, null);
         }
 
         // 3. 放置底面候选格
@@ -2178,6 +2216,7 @@
             `;
             div.onclick = () => placeAnchorAt(r, c);
             div.onmouseenter = () => inspectTemplate(bKey, t('ins.placeCtx', { num: bNum }));
+            addDieFrameOutline(div, state.activeDieIdx, r, c, null);
           } else {
             div.classList.add('place-blocked');
             div.innerHTML += `<span class="tile-short-label" style="color:#ff7a7a">${t('grid.blocked')}</span>`;
@@ -2236,6 +2275,8 @@
               fKey,
               isCursor ? t('ins.cursorCtx', { num: fNum }) : t('ins.leafCtx', { num: fNum })
             );
+
+          addDieFrameOutline(div, state.activeDieIdx, r, c, unfoldedMap);
 
           div.onclick = () => {
             if (state.unfoldCursorIdx !== u.idx) {
@@ -2334,7 +2375,7 @@
     state.diceBag.forEach((d, idx) => {
       const tab = document.createElement('div');
       tab.className = `die-tab ${idx === state.activeDieIdx ? 'active' : ''} ${state.diceUsed[idx] && state.phase === 'ROLL' ? 'used' : ''}`;
-      tab.textContent = dieShort(d);
+      tab.innerHTML = `<i class="die-dot" style="background:${DIE_FRAME_COLORS[idx % DIE_FRAME_COLORS.length]}"></i>${dieShort(d)}`;
       tab.title =
         state.phase === 'ROLL' && !state.diceUsed[idx]
           ? t('die.switchTip', { die: dieTitle(d) })
@@ -2609,4 +2650,26 @@
   // 启动：应用静态 i18n 标签 + 新开局
   window.I18N.applyStatic();
   startNewRun();
+
+  // 调试辅助：?autotest=1 自动铺出两颗骰子的道路（用于无头截图验证描边/连通）
+  if (new URLSearchParams(location.search).get('autotest')) {
+    setTimeout(() => {
+      const unfoldUntilDone = (dirs) => {
+        for (const d of dirs) {
+          if (state.unfolded.length >= 6) break;
+          handleArrowUnfold(d);
+        }
+      };
+      handleRollDie();
+      placeAnchorByDir('south');
+      unfoldUntilDone(['east','east','north','west','south','east','south','south','south','west','west','north','east','north']);
+      if (state.unfolded.length === 6) confirmUnfoldedRoad();
+      handleArrowMove('south');
+      if (state.hasMovedThisTurn) endMovementTurn();
+      handleRollDie();
+      placeAnchorByDir('south');
+      unfoldUntilDone(['south','south','south','south','south','east','east','north','west','west']);
+      if (state.unfolded.length === 6) confirmUnfoldedRoad();
+    }, 300);
+  }
 })();
