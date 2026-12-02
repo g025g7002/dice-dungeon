@@ -2565,3 +2565,29 @@ strong, .stat-value { color: var(--text-main); }
 }
 .b-shield-badge.on { color: #0d8aa4; border-color: #0d9db8; }
 .b-stat-mini.b-buff { color: #b03030; }
+
+/* ---- 3D 棋盘可读性修正：浅倾斜 + 弱透视 + 内容放大 ---- */
+.board-wrapper { perspective: 1700px; }
+.grid-board {
+  transform: rotateX(21deg);
+  transform-origin: center 30%;
+  margin-top: -8px;
+  margin-bottom: -18px;
+}
+/* 格子内容垂直方向反向拉伸，抵消倾斜压扁 */
+.grid-cell .tile-inner, .grid-cell .cell-inner {
+  transform: scaleY(1.08);
+}
+/* 坐标噪音隐藏 */
+.grid-cell .tile-coord { display: none; }
+/* 格内文字放大加粗 */
+.grid-cell .tile-short-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0; }
+.grid-cell .face-num-chip { font-size: 10.5px; font-weight: 800; }
+.grid-cell .hp-badge, .grid-cell .cell-hp-badge { font-size: 10px; font-weight: 800; }
+.hero-token { transform: translateZ(14px) rotateX(-21deg) scale(1.04); }
+/* 浮起高度随浅倾斜微调 */
+.grid-cell.cell-road { transform: translateZ(4px); }
+.grid-cell.unfolding-placed { transform: translateZ(6px); }
+.grid-cell.unfold-cursor-active { transform: translateZ(9px); }
+.grid-cell.flip-in-east, .grid-cell.flip-in-west,
+.grid-cell.flip-in-south, .grid-cell.flip-in-north { transform: translateZ(6px); }
