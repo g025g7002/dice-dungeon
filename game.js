@@ -517,12 +517,12 @@
 
   function categoryColor(cat) {
     switch (cat) {
-      case 'empty_road': return '#6c80a6';
-      case 'combat': return '#ff7a7a';
-      case 'treasure': return '#f4b350';
-      case 'heal': return '#52d697';
-      case 'event': return '#b58cff';
-      default: return '#9aa8c2';
+      case 'empty_road': return '#54697f';
+      case 'combat': return '#c22525';
+      case 'treasure': return '#a86608';
+      case 'heal': return '#0c7a48';
+      case 'event': return '#5f2fb8';
+      default: return '#55677e';
     }
   }
 
