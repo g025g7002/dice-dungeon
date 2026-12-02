@@ -467,6 +467,24 @@
   // =========================================================================
   // 纯几何 SVG 图标库
   // =========================================================================
+  // 真实骰子的点数排列面（1~6 标准 pip 布局，3×3 网格）
+  function pipHTML(num, extraClass = '') {
+    const layouts = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8],
+    };
+    const filled = new Set(layouts[num] || []);
+    let cells = '';
+    for (let i = 0; i < 9; i++) {
+      cells += filled.has(i) ? '<span class="pip"></span>' : '<span class="pip-hole"></span>';
+    }
+    return `<span class="pipface ${extraClass}" aria-label="${num}">${cells}</span>`;
+  }
+
   function getSvgIcon(icon, size = 20) {
     const common = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
     switch (icon) {
@@ -1773,6 +1791,8 @@
     }));
     // 敵インテントダイス同時ロール
     b.enemyFaceId = Math.floor(Math.random() * 6);
+    b.justRolled = true; // 触发托盘骰子翻滚动效
+    b.intentSpin = true; // 敌意图骰同时旋转
     if (!isFirst) {
       battleLog('bt.logRound', { n: b.round }, '');
     }
@@ -1853,6 +1873,7 @@
     b.enemyShield -= absorbed;
     const dealt = dmg - absorbed;
     b.enemy.hp = Math.max(0, b.enemy.hp - dealt);
+    b.enemyHit = true; // 敌方受击抖动
     sfxCombat();
 
     if (eff.type === 'hybrid') {
@@ -1888,6 +1909,7 @@
       sfxRotate();
       battleLog('bt.logFlipEnemy', { before: beforeNum, after: b.enemyFaceId + 1 }, 'bl-good');
     }
+    b.intentSpin = true; // 干预后敌骰旋转反馈
     renderBattle();
   }
 
@@ -1932,6 +1954,7 @@
       b.heroShield -= absorbed;
       const hpLoss = reduced - absorbed;
       state.hero.hp = Math.max(0, state.hero.hp - hpLoss);
+      if (hpLoss > 0) b.heroHit = true; // 勇者受击抖动
       sfxCombat();
       battleLog('bt.logEnemyAtk', { num: faceNum, raw, absorbed, loss: hpLoss }, hpLoss > 0 ? 'bl-warn' : 'bl-good');
     } else if (face.kind === 'def') {
@@ -2021,7 +2044,9 @@
       })
       .join('');
 
-    // 托盘骰子
+    // 托盘骰子（方形立体骰面 + 回合投掷翻滚动效）
+    const rolling = !!b.justRolled;
+    b.justRolled = false;
     const trayHtml = b.dice
       .map((die, i) => {
         const eff = getDieBattleEffect(die);
@@ -2029,8 +2054,10 @@
         const isSel = b.selected === i;
         const targetable = selectingIntervene && !die.used && !isSel;
         return `
-        <div class="b-tray-die type-${eff.type} ${die.used ? 'b-used' : ''} ${isSel ? 'b-selected' : ''} ${targetable ? 'b-targetable' : ''}"
+        <div class="b-tray-die df-gloss type-${eff.type} ${die.used ? 'b-used' : ''} ${isSel ? 'b-selected' : ''} ${targetable ? 'b-targetable' : ''} ${rolling && !die.used ? 'die-rolling' : ''}"
+             style="--die-i:${i}"
              data-tray-idx="${i}">
+          ${pipHTML(die.faceId + 1)}
           <span class="b-die-num">${die.faceId + 1}</span>
           <span class="b-die-icon" style="color:${categoryColor(tpl.category)}">${getSvgIcon(tpl.icon, 20)}</span>
           <span class="b-die-eff">${battleEffectBadgeText(eff)}</span>
@@ -2038,6 +2065,15 @@
         </div>`;
       })
       .join('');
+
+    // 受击抖动标志（本次渲染生效后清除）
+    const enemyHitCls = b.enemyHit ? 'hit-shake' : '';
+    const heroHitCls = b.heroHit ? 'hit-shake' : '';
+    b.enemyHit = false;
+    b.heroHit = false;
+    const intentSpinCls = b.intentSpin ? 'intent-spin' : '';
+    b.intentSpin = false;
+    const bigThreat = intent.kind === 'atk' && intent.v >= 13;
 
     const logHtml = b.log
       .slice(0, 3)
@@ -2059,7 +2095,7 @@
         </div>
 
         <div class="battle-field">
-          <div class="b-side b-hero-side" id="bHeroPanel">
+          <div class="b-side b-hero-side ${heroHitCls}" id="bHeroPanel">
             <div class="b-figure b-hero-figure">勇</div>
             <div class="b-name">${t('modal.duelHero')}</div>
             <div class="b-hpbar"><div class="b-hpfill" style="width:${heroHpPct}%"></div></div>
@@ -2076,9 +2112,10 @@
             <div class="battle-log-strip">${logHtml}</div>
           </div>
 
-          <div class="b-side b-enemy-side ${selectingAttack ? 'b-targetable-enemy' : ''}" id="bEnemyPanel">
+          <div class="b-side b-enemy-side ${selectingAttack ? 'b-targetable-enemy' : ''} ${enemyHitCls}" id="bEnemyPanel">
             <div class="b-intent-wrap">
-              <div class="b-intent-die intent-${intent.kind} ${selectingIntervene ? 'b-targetable' : ''}" id="bIntentDie">
+              <div class="b-intent-die intent-${intent.kind} ${selectingIntervene ? 'b-targetable' : ''} ${intentSpinCls} ${bigThreat ? 'intent-big-threat' : ''}" id="bIntentDie">
+                ${pipHTML(intentNum, 'pipface-enemy')}
                 <span class="b-die-num">${intentNum}</span>
                 <span class="b-intent-txt">${intentFaceText(intent)}</span>
                 <span class="b-intent-cap">${t('bt.intentCap')}</span>
@@ -2633,6 +2670,16 @@
     const unfoldedMap = new Map();
     state.unfolded.forEach((u, idx) => unfoldedMap.set(`${u.r},${u.c}`, { ...u, idx }));
 
+    // 翻面动效目标：仅当本回合新放入了面（长度增长）时，对最新面播放一次翻转动效
+    let unfoldAnimTarget = null;
+    if (state.unfolded.length > (state.unfoldAnimLen || 0) && state.unfolded.length > 0) {
+      const lastU = state.unfolded[state.unfolded.length - 1];
+      if (lastU.dirFromParent) {
+        unfoldAnimTarget = { key: `${lastU.r},${lastU.c}`, dir: lastU.dirFromParent };
+      }
+    }
+    state.unfoldAnimLen = state.unfolded.length;
+
     const ghostMap = getGhostUnfoldMap();
     const reachablePaths = getReachableForwardPaths();
 
@@ -2761,6 +2808,9 @@
           if (u.idx === 0) div.classList.add('is-anchor');
           if (isCursor) div.classList.add('unfold-cursor-active');
           if (leaf) div.classList.add('can-undo-leaf');
+          if (unfoldAnimTarget && unfoldAnimTarget.key === key) {
+            div.classList.add(`flip-in-${unfoldAnimTarget.dir}`);
+          }
 
           // 预览所有正交相邻连通桥
           for (const dir of DIR_ORDER) {
@@ -2989,6 +3039,7 @@
       const btColor = btColorMap[btEff.type] || '#9aa8c2';
 
       card.innerHTML = `
+        ${pipHTML(fNum)}
         <span class="cf-num-badge">${fNum}</span>
         <span class="cf-pos-hint" style="color:${btColor};font-weight:700;">${battleEffectBadgeText(btEff)}</span>
         ${
@@ -3014,6 +3065,7 @@
       const tpl = FACE_TEMPLATES[activeDie.faces[faceId]];
       faceEl.classList.toggle('is-bottom-slot', slot === 'down' && !isPreRollView);
       faceEl.innerHTML = `
+        ${pipHTML(fNum)}
         <span class="cf-dir">[${fNum}]</span>
         <span style="color:${categoryColor(tpl.category)}; display:flex;">${getSvgIcon(tpl.icon, 18)}</span>
         <span class="cf-name" style="color:${tpl.category === 'empty_road' ? '#7b8fb5' : 'var(--text-main)'}">${tplShort(tpl)}</span>
