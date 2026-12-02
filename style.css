@@ -2090,3 +2090,478 @@ html, body {
 .grid-cell.cell-boss {
   animation: bossCellPulse 1.8s ease-in-out infinite;
 }
+
+/* =========================================================================
+   青白灰几何电脑风（封面图风格）+ 类3D棋盘 —— 全局浅色主题覆盖层
+   ========================================================================= */
+:root {
+  --bg-deep: #e8ece8;
+  --bg-panel: #f4f6f4;
+  --bg-card: #ffffff;
+  --bg-card-alt: #eef2f0;
+  --border-subtle: #c2cdd4;
+  --border-bright: #93a8b8;
+
+  --text-main: #24303f;
+  --text-dim: #55677e;
+  --text-muted: #8595a9;
+
+  --gold: #0d9db8;
+  --gold-soft: rgba(13, 157, 184, 0.14);
+  --crimson: #d84f4f;
+  --crimson-soft: rgba(216, 79, 79, 0.14);
+  --emerald: #1d9e6c;
+  --emerald-soft: rgba(29, 158, 108, 0.14);
+  --amber: #d97f1e;
+  --amber-soft: rgba(217, 127, 30, 0.14);
+  --arcane: #7d5bd6;
+  --arcane-soft: rgba(125, 91, 214, 0.14);
+  --cyan: #0d9db8;
+  --cyan-soft: rgba(13, 157, 184, 0.16);
+}
+
+html, body {
+  background:
+    linear-gradient(rgba(148, 172, 188, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 172, 188, 0.12) 1px, transparent 1px),
+    radial-gradient(circle at 50% 0%, #f6f8f6 0%, #e6eae6 70%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+  color: var(--text-main);
+}
+
+/* ---- 顶栏与面板 ---- */
+.topbar, .panel, .board-center, .inspector-card, .log-panel,
+.stage-pill, .cross-face-card.empty-pad {
+  background: linear-gradient(170deg, #ffffff 0%, #eff3f1 100%);
+  border-color: var(--border-subtle);
+  box-shadow: 0 2px 8px rgba(50, 70, 90, 0.1);
+  color: var(--text-main);
+}
+.brand-title, .brand-en { color: #0d8aa4; }
+.brand-sub { color: var(--text-dim); }
+.brand-emblem { color: #0d9db8; }
+
+/* ---- 按钮 ---- */
+.btn {
+  background: linear-gradient(170deg, #ffffff, #e8eef0);
+  border-color: var(--border-bright);
+  color: var(--text-main);
+}
+.btn:hover { border-color: #0d9db8; color: #0d8aa4; }
+.btn-primary {
+  background: linear-gradient(170deg, #18b8d4, #0d8aa4);
+  border-color: #0d8aa4;
+  color: #fff;
+}
+.btn-primary:hover { color: #fff; filter: brightness(1.08); }
+.btn-danger {
+  background: linear-gradient(170deg, #e06a6a, #c84848);
+  border-color: #c84848;
+  color: #fff;
+}
+.btn-danger:hover { color: #fff; }
+
+/* ---- 棋盘格：白色几何瓷砖 ---- */
+.grid-cell {
+  background: linear-gradient(160deg, #fbfcfb 0%, #e9eeeb 100%);
+  border-color: #b9c6cd;
+  color: var(--text-dim);
+  box-shadow: 0 2px 0 rgba(120, 140, 155, 0.35);
+}
+.grid-cell.cell-start {
+  background: linear-gradient(160deg, #dcf5fa 0%, #b8e9f2 100%);
+  border-color: #0d9db8;
+}
+.grid-cell.cell-empty-road {
+  background: linear-gradient(160deg, #f2f5f3 0%, #e2e9e5 100%);
+}
+/* 铺设的通路：封面同款青色发光半透明面板 */
+.grid-cell.cell-road,
+.grid-cell.unfolding-placed {
+  background: linear-gradient(160deg, rgba(72, 214, 230, 0.85) 0%, rgba(28, 170, 200, 0.8) 100%);
+  border-color: #0d9db8;
+  color: #06444f;
+  box-shadow:
+    0 2px 0 rgba(10, 120, 145, 0.45),
+    0 0 10px rgba(53, 208, 232, 0.5),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+.grid-cell.cell-road.type-combat,
+.grid-cell.unfolding-placed.type-combat {
+  background: linear-gradient(160deg, rgba(255, 122, 122, 0.8) 0%, rgba(216, 79, 79, 0.75) 100%);
+  border-color: #c84040;
+  color: #5c0f0f;
+}
+.grid-cell.cell-road.type-treasure,
+.grid-cell.unfolding-placed.type-treasure {
+  background: linear-gradient(160deg, rgba(255, 214, 120, 0.85) 0%, rgba(230, 165, 60, 0.8) 100%);
+  border-color: #d97f1e;
+  color: #5c3606;
+}
+.grid-cell.cell-road.type-heal,
+.grid-cell.unfolding-placed.type-heal {
+  background: linear-gradient(160deg, rgba(120, 224, 170, 0.85) 0%, rgba(40, 175, 110, 0.8) 100%);
+  border-color: #1d9e6c;
+  color: #0a4a30;
+}
+.grid-cell.cell-road.type-event,
+.grid-cell.unfolding-placed.type-event {
+  background: linear-gradient(160deg, rgba(190, 160, 250, 0.85) 0%, rgba(125, 91, 214, 0.78) 100%);
+  border-color: #7d5bd6;
+  color: #2e1a66;
+}
+.grid-cell.cell-boss {
+  background: linear-gradient(160deg, #4a4f57 0%, #2c3138 100%);
+  border-color: #d84f4f;
+  color: #ffd9d9;
+}
+.grid-cell.cell-visited {
+  filter: saturate(0.4) brightness(0.94);
+}
+.grid-cell.ghost-unfold {
+  background: rgba(53, 208, 232, 0.12);
+  border-color: rgba(13, 157, 184, 0.55);
+  color: #0d8aa4;
+}
+.grid-cell.place-candidate {
+  background: rgba(53, 208, 232, 0.16);
+  border-color: #0d9db8;
+}
+.tile-coord { color: rgba(90, 110, 130, 0.5); }
+
+/* ---- 弹窗 ---- */
+.modal-backdrop { background: rgba(220, 230, 232, 0.72); backdrop-filter: blur(4px); }
+.modal-dialog {
+  background: linear-gradient(170deg, #ffffff 0%, #eef3f1 100%);
+  border-color: var(--border-bright);
+  color: var(--text-main);
+  box-shadow: 0 12px 40px rgba(50, 70, 90, 0.25);
+}
+.modal-title { color: #0d8aa4; }
+.modal-choice-card {
+  background: #f6f9f8;
+  border-color: var(--border-subtle);
+}
+.modal-choice-card:hover { border-color: #0d9db8; background: #eefafc; }
+
+/* ---- 日志与检查面板 ---- */
+.log-list { background: rgba(255, 255, 255, 0.55); }
+.log-line { color: var(--text-dim); border-bottom-color: rgba(120, 140, 155, 0.14); }
+.log-line.log-gold { color: #0d8aa4; }
+.log-line.log-combat { color: #c04040; }
+.log-line.log-good { color: #1d8a5f; }
+.inspector-card h3, .panel h3 { color: #0d8aa4; }
+kbd, .kbd-chip {
+  background: #ffffff;
+  border-color: var(--border-bright);
+  color: #0d8aa4;
+  box-shadow: 0 1.5px 0 rgba(120, 140, 155, 0.4);
+}
+
+/* ---- 十字展开图卡片：白瓷骰面 ---- */
+.cross-face-card {
+  background: linear-gradient(150deg, #ffffff 0%, #e6edea 60%, #dbe4e0 100%);
+  border-color: #a9bcc8;
+  color: var(--text-main);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px rgba(120, 140, 155, 0.25),
+    0 2px 5px rgba(50, 70, 90, 0.15);
+}
+.cross-face-card.is-empty-face {
+  background: linear-gradient(150deg, #f0f3f1 0%, #e2e8e5 100%);
+  border-color: rgba(120, 145, 165, 0.4);
+}
+.cross-face-card.slot-unfolded { border-color: #0d9db8; }
+.cf-pos-hint, .cf-title { text-shadow: none; }
+
+/* ---- 骰点面：白瓷骰 ---- */
+.pipface {
+  background: linear-gradient(145deg, #ffffff 0%, #dfe7e3 100%);
+  border-color: #a9bcc8;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(120, 140, 155, 0.3),
+    0 1px 3px rgba(50, 70, 90, 0.2);
+}
+.pipface .pip {
+  background: radial-gradient(circle at 35% 30%, #4a5a6c 0%, #2c3a4a 60%, #1a2530 100%);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.25), 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+.pipface.pipface-enemy {
+  background: linear-gradient(145deg, #552226 0%, #33120f 100%);
+  border-color: rgba(255, 140, 140, 0.5);
+}
+.pipface.pipface-enemy .pip {
+  background: radial-gradient(circle at 35% 30%, #ffe9e9 0%, #ffb9b9 55%, #d98a8a 100%);
+}
+
+/* ---- 3D 立方体 ---- */
+.cube-face {
+  background: linear-gradient(150deg, #ffffff 0%, #e2eae6 60%, #d2ddd8 100%);
+  border-color: rgba(120, 150, 170, 0.55);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,0.8), inset 0 -4px 8px rgba(120, 140, 155, 0.3);
+}
+.cube-face .cf-name { color: var(--text-main) !important; }
+
+/* ---- 战斗覆盖层：亮白电脑空间舞台 ---- */
+.battle-overlay { background: rgba(214, 226, 228, 0.82); }
+.battle-stage-box {
+  background: linear-gradient(170deg, #ffffff 0%, #e9f0ee 100%);
+  border-color: var(--border-bright);
+  color: var(--text-main);
+  box-shadow: 0 16px 50px rgba(50, 70, 90, 0.3);
+}
+.battle-title { color: #0d8aa4; }
+.b-side {
+  background: linear-gradient(170deg, rgba(240, 247, 246, 0.95), rgba(226, 236, 233, 0.95));
+  border-color: var(--border-subtle);
+}
+.b-name, .b-hpnum { color: var(--text-main); }
+.b-hero-figure {
+  background: linear-gradient(160deg, #18b8d4, #0d8aa4);
+  color: #fff;
+  border-color: #0d8aa4;
+  box-shadow: 0 0 18px rgba(53, 208, 232, 0.55);
+}
+.b-enemy-figure { color: #c04040; }
+.b-vs { color: #0d8aa4; text-shadow: 0 0 14px rgba(53, 208, 232, 0.6); }
+.b-hpbar { background: rgba(120, 140, 155, 0.25); }
+.battle-log-strip { color: var(--text-dim); }
+.bl-line.bl-hit { color: #c04040; }
+.bl-line.bl-warn { color: #c06a10; }
+.bl-line.bl-good { color: #1d8a5f; }
+.battle-hint { color: var(--text-dim); }
+.b-scan-panel {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #c84040;
+  color: var(--text-main);
+  box-shadow: 0 8px 24px rgba(50, 70, 90, 0.25);
+}
+.scan-row.scan-cur { background: rgba(216, 79, 79, 0.12); }
+.scan-row.scan-big { color: #c04040; }
+
+/* ---- 托盘骰子：白瓷方骰 ---- */
+.b-tray-die {
+  background: linear-gradient(150deg, #ffffff 0%, #e8efeb 55%, #d8e2dd 100%);
+  border-color: #a9bcc8;
+  color: var(--text-main);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -4px 8px rgba(120, 140, 155, 0.28),
+    0 4px 10px rgba(50, 70, 90, 0.2);
+}
+.b-tray-die .b-die-eff { color: var(--text-main); }
+.b-tray-die .b-die-src { color: var(--text-muted); }
+.b-tray-die.b-selected {
+  border-color: #0d9db8;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,0.9),
+    inset 0 -4px 8px rgba(120,140,155,0.28),
+    0 12px 20px rgba(50, 70, 90, 0.3),
+    0 0 18px rgba(53, 208, 232, 0.65);
+}
+.b-intent-die {
+  background: linear-gradient(160deg, #552226 0%, #2e100e 100%);
+  color: #ffd9d9;
+}
+.b-endturn {
+  background: linear-gradient(170deg, #e06a6a, #c84848);
+  color: #fff;
+  border-color: #c84848;
+}
+.b-shield-badge { color: var(--text-dim); }
+.b-shield-badge.on { color: #0d8aa4; }
+.b-stat-mini { color: var(--text-dim); }
+
+/* ---- 骰袋标签/阶段条等 ---- */
+.die-tab {
+  background: #ffffff;
+  border-color: var(--border-subtle);
+  color: var(--text-dim);
+}
+.die-tab.active { border-color: #0d9db8; color: #0d8aa4; background: #eefafc; }
+.die-tab.used { opacity: 0.45; }
+.phase-chip { background: #fff; border-color: var(--border-subtle); color: var(--text-dim); }
+.phase-chip.active { border-color: #0d9db8; color: #0d8aa4; background: #eefafc; }
+.badge { background: #eef3f1; border-color: var(--border-subtle); color: var(--text-dim); }
+.badge-accent { background: rgba(13, 157, 184, 0.12); border-color: #0d9db8; color: #0d8aa4; }
+
+/* =========================================================================
+   棋盘类 3D 化：45° 倾斜 quarter-view + 面板厚度
+   ========================================================================= */
+.board-center { perspective: 1100px; overflow: visible; }
+.grid-board {
+  transform: rotateX(46deg);
+  transform-style: preserve-3d;
+  transform-origin: center 38%;
+  margin-top: -30px;
+  margin-bottom: -60px;
+  transition: transform 0.3s ease;
+}
+.grid-cell {
+  transform-style: preserve-3d;
+  box-shadow:
+    0 5px 0 -1px rgba(105, 128, 145, 0.55),
+    0 6px 8px rgba(50, 70, 90, 0.18);
+}
+.grid-cell.cell-road, .grid-cell.unfolding-placed {
+  box-shadow:
+    0 5px 0 -1px rgba(10, 120, 145, 0.55),
+    0 6px 10px rgba(50, 70, 90, 0.2),
+    0 0 12px rgba(53, 208, 232, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+/* 通路格微微浮起，强化"浮空面板"感 */
+.grid-cell.cell-road {
+  transform: translateZ(6px);
+}
+.grid-cell.unfolding-placed {
+  transform: translateZ(9px);
+}
+.grid-cell.unfold-cursor-active {
+  transform: translateZ(13px);
+}
+/* 勇者棋子直立化：逆倾斜让角色"站"在棋盘上 */
+.hero-token {
+  transform: translateZ(16px) rotateX(-46deg) scale(1.06);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 6px 6px rgba(30, 60, 80, 0.4));
+}
+/* 翻面动效在 3D 棋盘上加大透视 */
+.grid-cell.flip-in-east, .grid-cell.flip-in-west,
+.grid-cell.flip-in-south, .grid-cell.flip-in-north {
+  transform: translateZ(9px);
+}
+
+/* ---- 主题修正第二轮：透视父级 + 残留暗色容器 ---- */
+.board-wrapper {
+  perspective: 950px;
+  background: linear-gradient(170deg, rgba(255,255,255,0.5), rgba(226,234,232,0.35));
+  border-color: var(--border-subtle);
+  box-shadow: 0 14px 34px rgba(50, 70, 90, 0.16);
+}
+.net-reference-wrap, .cube-viewport, .guard-metrics, .kbd-hint-box,
+#bossForecastCard, .log-list, .dice-bag-tabs, .workshop-die-list,
+.mini-cross-wrap, .cross-grid-wrap {
+  background: linear-gradient(170deg, #ffffff 0%, #edf2f0 100%);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+.hp-bar-track { background: rgba(120, 140, 155, 0.28); }
+.hero-token {
+  background: linear-gradient(160deg, #18b8d4, #0d8aa4);
+  color: #fff;
+  border-color: #0d8aa4;
+  box-shadow: 0 0 14px rgba(53, 208, 232, 0.6);
+}
+.choice-card {
+  background: #f6f9f8;
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+.choice-card:hover:not(.disabled) {
+  background: #eefafc;
+  border-color: #0d9db8;
+}
+.panel, .panel-section, .side-panel, .die-panel {
+  background: linear-gradient(170deg, #ffffff 0%, #eff3f1 100%);
+  color: var(--text-main);
+}
+.panel h2, .panel h3, .panel h4, .section-title { color: #0d8aa4; }
+.stat-box, .stat-cell, .metric-box {
+  background: #f3f7f5;
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+strong, .stat-value { color: var(--text-main); }
+
+
+
+
+/* ---- 主题修正第三轮：容器级 !important 加固 ---- */
+.net-reference-wrap, .cube-viewport, .guard-metrics, .kbd-hint-box,
+#bossForecastCard, .log-list, .dice-bag-tabs, .workshop-die-list,
+.mini-cross-wrap, .cross-grid-wrap, .panel, .panel-right, .panel-left,
+.topbar, .board-center, .inspector-card, .phase-bar {
+  background: linear-gradient(170deg, #ffffff 0%, #edf2f0 100%) !important;
+  color: var(--text-main) !important;
+}
+.phase-bar { border-color: var(--border-subtle) !important; }
+.net-reference-wrap, .cube-viewport { border: 1px solid var(--border-subtle) !important; }
+.net-ref-title, #unfoldProgressText, #crossModeLabel { color: var(--text-dim) !important; }
+.die-tab { white-space: nowrap; }
+
+/* ---- 主题修正第四轮：panel 内 card 层 ---- */
+.card {
+  background: linear-gradient(170deg, #ffffff 0%, #eef3f1 100%) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-main) !important;
+  box-shadow: 0 2px 8px rgba(50, 70, 90, 0.1) !important;
+}
+.card-header h2, .card-header .h2, .card h2, .card h3 {
+  color: #0d8aa4 !important;
+}
+.card-header .sub-hint, .sub-hint { color: var(--text-muted) !important; }
+.stat-row, .stat-line { color: var(--text-dim) !important; }
+
+/* ---- 主题修正第五轮：通路格优先级提升 + 日志条 ---- */
+.grid-board .grid-cell.cell-road,
+.grid-board .grid-cell.unfolding-placed {
+  background: linear-gradient(160deg, rgba(72, 214, 230, 0.85) 0%, rgba(28, 170, 200, 0.8) 100%);
+  border-color: #0d9db8;
+  color: #06444f;
+}
+.grid-board .grid-cell.cell-road.type-combat,
+.grid-board .grid-cell.unfolding-placed.type-combat {
+  background: linear-gradient(160deg, rgba(255, 122, 122, 0.85) 0%, rgba(216, 79, 79, 0.78) 100%);
+  border-color: #c84040;
+  color: #fff5f5;
+}
+.grid-board .grid-cell.cell-road.type-treasure,
+.grid-board .grid-cell.unfolding-placed.type-treasure {
+  background: linear-gradient(160deg, rgba(255, 214, 120, 0.88) 0%, rgba(230, 165, 60, 0.82) 100%);
+  border-color: #d97f1e;
+  color: #4a2c04;
+}
+.grid-board .grid-cell.cell-road.type-heal,
+.grid-board .grid-cell.unfolding-placed.type-heal {
+  background: linear-gradient(160deg, rgba(120, 224, 170, 0.88) 0%, rgba(40, 175, 110, 0.82) 100%);
+  border-color: #1d9e6c;
+  color: #063a22;
+}
+.grid-board .grid-cell.cell-road.type-event,
+.grid-board .grid-cell.unfolding-placed.type-event {
+  background: linear-gradient(160deg, rgba(190, 160, 250, 0.88) 0%, rgba(125, 91, 214, 0.8) 100%);
+  border-color: #7d5bd6;
+  color: #241150;
+}
+.grid-board .grid-cell.cell-road.visited {
+  filter: saturate(0.35) brightness(0.95);
+}
+.tile-short-label, .face-num-chip { text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
+.log-line {
+  background: rgba(255, 255, 255, 0.75) !important;
+  color: var(--text-dim) !important;
+}
+.log-line.log-gold { background: rgba(13, 157, 184, 0.12) !important; color: #0d8aa4 !important; }
+.log-line.log-combat { background: rgba(216, 79, 79, 0.1) !important; color: #b03030 !important; }
+.log-line.log-good { background: rgba(29, 158, 108, 0.1) !important; color: #157a4e !important; }
+.grid-cell .tile-icon svg, .grid-cell .cell-icon svg { filter: drop-shadow(0 1px 1px rgba(255,255,255,0.4)); }
+
+/* ---- 战斗播报条浅色化 ---- */
+.bl-line {
+  background: rgba(240, 246, 245, 0.9);
+  color: var(--text-dim);
+  border-left-color: var(--border-bright);
+}
+.bl-line.bl-hit { background: rgba(216, 79, 79, 0.1); color: #b03030; border-left-color: #d84f4f; }
+.bl-line.bl-warn { background: rgba(217, 127, 30, 0.12); color: #a85e10; border-left-color: #d97f1e; }
+.bl-line.bl-good { background: rgba(29, 158, 108, 0.1); color: #157a4e; border-left-color: #1d9e6c; }
+.b-shield-badge, .b-stat-mini {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--border-subtle);
+  color: var(--text-dim);
+}
+.b-shield-badge.on { color: #0d8aa4; border-color: #0d9db8; }
+.b-stat-mini.b-buff { color: #b03030; }
