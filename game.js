@@ -271,6 +271,107 @@
     'event_basic',
   ];
 
+  // =========================================================================
+  // 回合制骰子战斗系统数据（依据企画書：共通ダイス × 敵インテントダイス）
+  // =========================================================================
+  // 各骰面的战斗效果：
+  //   attack  = 对敌造成伤害（基础值 + 勇者ATK加成）
+  //   defend  = 获得本回合护盾
+  //   heal    = 回复生命
+  //   reroll  = 战术重掷：重掷一颗未使用的己方骰或敌方意图骰
+  //   flip    = 对面反转(1↔6)：翻转一颗未使用的己方骰或敌方意图骰到对立面
+  //   hybrid  = 攻击 + 同时获得护盾
+  const FACE_BATTLE_EFFECTS = {
+    empty_road:          { type: 'attack', dmg: 4 },
+    combat_skirmisher:   { type: 'attack', dmg: 8 },
+    combat_armored:      { type: 'defend', shield: 7 },
+    combat_berserk:      { type: 'attack', dmg: 13 },
+    combat_shrine_guard: { type: 'reroll' },
+    treasure_basic:      { type: 'defend', shield: 5 },
+    treasure_royal:      { type: 'defend', shield: 11 },
+    heal_basic:          { type: 'heal', heal: 7 },
+    heal_sacred:         { type: 'heal', heal: 13 },
+    event_basic:         { type: 'flip' },
+    combat_bounty:       { type: 'attack', dmg: 10 },
+    combat_duelist:      { type: 'attack', dmg: 12 },
+    combat_paladin:      { type: 'hybrid', dmg: 5, shield: 5 },
+  };
+
+  // 敌人意图骰配置（6面，无空过面；大招置于6番[idx5]、弱攻击置于1番[idx0]，翻转反制才有意义）
+  // kind: atk=直接伤害 / def=敌方获得护盾 / buff=本场战斗敌方攻击永久+N
+  const ENEMY_BATTLE_PROFILES = {
+    combat_skirmisher: {
+      baseHp: 30,
+      dieFaces: [
+        { kind: 'atk', v: 4 }, { kind: 'atk', v: 5 }, { kind: 'atk', v: 6 },
+        { kind: 'def', v: 4 }, { kind: 'atk', v: 5 }, { kind: 'atk', v: 7 },
+      ],
+    },
+    combat_armored: {
+      baseHp: 34,
+      dieFaces: [
+        { kind: 'atk', v: 5 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 8 },
+        { kind: 'def', v: 4 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 9 },
+      ],
+    },
+    combat_berserk: {
+      baseHp: 42,
+      dieFaces: [
+        { kind: 'atk', v: 5 }, { kind: 'atk', v: 9 }, { kind: 'atk', v: 8 },
+        { kind: 'atk', v: 10 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 15 },
+      ],
+    },
+    combat_shrine_guard: {
+      baseHp: 28,
+      dieFaces: [
+        { kind: 'atk', v: 4 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 8 },
+        { kind: 'buff', v: 2 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 9 },
+      ],
+    },
+    combat_bounty: {
+      baseHp: 34,
+      dieFaces: [
+        { kind: 'atk', v: 6 }, { kind: 'atk', v: 9 }, { kind: 'atk', v: 8 },
+        { kind: 'atk', v: 12 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 11 },
+      ],
+    },
+    combat_duelist: {
+      baseHp: 32,
+      dieFaces: [
+        { kind: 'atk', v: 6 }, { kind: 'atk', v: 8 }, { kind: 'atk', v: 11 },
+        { kind: 'atk', v: 9 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 13 },
+      ],
+    },
+    combat_paladin: {
+      baseHp: 32,
+      dieFaces: [
+        { kind: 'atk', v: 5 }, { kind: 'def', v: 6 }, { kind: 'atk', v: 9 },
+        { kind: 'atk', v: 8 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 10 },
+      ],
+    },
+  };
+
+  const BOSS_BATTLE_PROFILES = [
+    {
+      dieFaces: [
+        { kind: 'atk', v: 8 }, { kind: 'atk', v: 11 }, { kind: 'atk', v: 13 },
+        { kind: 'buff', v: 3 }, { kind: 'atk', v: 10 }, { kind: 'atk', v: 18 },
+      ],
+    },
+    {
+      dieFaces: [
+        { kind: 'atk', v: 11 }, { kind: 'atk', v: 14 }, { kind: 'atk', v: 16 },
+        { kind: 'def', v: 6 }, { kind: 'buff', v: 4 }, { kind: 'atk', v: 22 },
+      ],
+    },
+    {
+      dieFaces: [
+        { kind: 'atk', v: 13 }, { kind: 'atk', v: 16 }, { kind: 'atk', v: 19 },
+        { kind: 'buff', v: 4 }, { kind: 'atk', v: 15 }, { kind: 'atk', v: 26 },
+      ],
+    },
+  ];
+
   function createInitialDiceBag() {
     return [
       {
@@ -509,17 +610,8 @@
   }
 
   // =========================================================================
-  // 魔塔确定性战斗数学模拟
+  // 战斗奖励阶层缩放（伤害结算已由回合制骰子战斗系统接管）
   // =========================================================================
-  function scaleEnemyForStage(baseEnemy, stageIdx) {
-    const scale = STAGES[stageIdx].enemyScale;
-    return {
-      hp: Math.round(baseEnemy.hp * scale),
-      atk: Math.round(baseEnemy.atk * scale),
-      def: Math.round(baseEnemy.def * (stageIdx === 0 ? 1 : scale * 0.92)),
-    };
-  }
-
   function scaleRewardForStage(reward, stageIdx) {
     const scale = STAGES[stageIdx].rewardScale;
     return {
@@ -528,16 +620,6 @@
       gold: Math.round((reward.gold || 0) * scale),
       hp: Math.round((reward.hp || 0) * scale),
     };
-  }
-
-  function simulateMagicTowerCombat(hero, enemy) {
-    const heroHitDmg = Math.max(1, hero.atk - enemy.def);
-    const hitsToKill = Math.ceil(enemy.hp / heroHitDmg);
-    const enemyAttacks = Math.max(0, hitsToKill - 1);
-    const enemyHitDmg = Math.max(0, enemy.atk - hero.def);
-    const hpLoss = enemyAttacks * enemyHitDmg;
-    const remainHp = hero.hp - hpLoss;
-    return { heroHitDmg, hitsToKill, enemyAttacks, enemyHitDmg, hpLoss, remainHp, survivable: remainHp > 0 };
   }
 
   // =========================================================================
@@ -1035,8 +1117,11 @@
     if (cell.kind !== 'road' || !cell.faceKey) return 1;
     const tpl = FACE_TEMPLATES[cell.faceKey];
     if (tpl && tpl.category === 'combat') {
-      const sim = simulateMagicTowerCombat(state.hero, scaleEnemyForStage(tpl.baseEnemy, state.stageIdx));
-      return sim.hpLoss * 1000 + 1;
+      // 回合制战斗的粗略威胁代价：意图骰攻击面的平均伤害
+      const prof = ENEMY_BATTLE_PROFILES[cell.faceKey];
+      const atkFaces = prof.dieFaces.filter((f) => f.kind === 'atk');
+      const avgAtk = atkFaces.reduce((s, f) => s + f.v, 0) / Math.max(1, atkFaces.length);
+      return Math.round(avgAtk * 80) + 1;
     }
     return 1;
   }
@@ -1159,42 +1244,42 @@
     }
 
     if (tpl.category === 'combat') {
-      const enemy = scaleEnemyForStage(tpl.baseEnemy, state.stageIdx);
+      // 企画書準拠：踏入敌格进入回合制骰子战斗（替代旧的魔塔自动结算）
       const reward = scaleRewardForStage(tpl.reward, state.stageIdx);
-      const sim = simulateMagicTowerCombat(state.hero, enemy);
-      sfxCombat();
-
-      state.hero.hp = Math.max(0, state.hero.hp - sim.hpLoss);
       state.foughtCombats += 1;
-
-      if (state.hero.hp <= 0) {
-        addLog('log.combatDeath', { name: tplName(tpl), loss: sim.hpLoss }, 'log-combat');
-        state.walkQueue = [];
-        setTimeout(() => {
-          showEndModal(false, 'end.reasonCombat', { name: tplName(tpl), loss: sim.hpLoss });
-        }, 120);
-        return true;
-      }
-
-      state.hero.atk += reward.atk;
-      state.hero.def += reward.def;
-      state.hero.gold += reward.gold;
-      if (reward.hp > 0) {
-        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + reward.hp);
-      }
-
-      const gains = [];
-      if (reward.atk) gains.push(`+${reward.atk} ATK`);
-      if (reward.def) gains.push(`+${reward.def} DEF`);
-      if (reward.hp) gains.push(`+${reward.hp} HP`);
-      if (reward.gold) gains.push(`+${reward.gold} ${t('panel.goldUnit')}`);
-      addLog('log.combatWin', { name: tplName(tpl), loss: sim.hpLoss, gains: gains.join(' / ') }, 'log-combat');
-
-      if (tpl.triggersEvent) {
-        showMysteryEventModal(1);
-        return true;
-      }
-      return false;
+      const hpBefore = state.hero.hp;
+      startBattle({
+        kind: 'mob',
+        faceKey,
+        onVictory: () => {
+          state.hero.atk += reward.atk;
+          state.hero.def += reward.def;
+          state.hero.gold += reward.gold;
+          if (reward.hp > 0) {
+            state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + reward.hp);
+          }
+          const gains = [];
+          if (reward.atk) gains.push(`+${reward.atk} ATK`);
+          if (reward.def) gains.push(`+${reward.def} DEF`);
+          if (reward.hp) gains.push(`+${reward.hp} HP`);
+          if (reward.gold) gains.push(`+${reward.gold} ${t('panel.goldUnit')}`);
+          addLog('log.combatWin', {
+            name: tplName(tpl),
+            loss: Math.max(0, hpBefore - state.hero.hp),
+            gains: gains.join(' / '),
+          }, 'log-combat');
+          renderAll();
+          if (tpl.triggersEvent) {
+            showMysteryEventModal(1);
+          } else if (state.walkQueue.length > 0 && state.phase === 'MOVE') {
+            setTimeout(processNextWalkStep, 220);
+          }
+        },
+        onDefeat: () => {
+          showEndModal(false, 'end.reasonCombat', { name: tplName(tpl), loss: hpBefore });
+        },
+      });
+      return true;
     }
 
     if (tpl.category === 'heal') {
@@ -1508,91 +1593,65 @@
   }
 
   function triggerBossBattle() {
+    if (state.battle) return;
     const st = STAGES[state.stageIdx];
     const boss = st.boss;
-    const sim = simulateMagicTowerCombat(state.hero, boss);
-    sfxCombat();
-
-    const win = sim.survivable;
     const hpBefore = state.hero.hp;
-    state.hero.hp = Math.max(0, state.hero.hp - sim.hpLoss);
-
-    if (win) {
-      state.hero.gold += st.clearGold;
-      addLog('log.bossWin', { name: objName(boss), loss: sim.hpLoss, gold: st.clearGold }, 'log-gold');
-    } else {
-      addLog('log.bossLose', { name: objName(boss), loss: sim.hpLoss, hp: hpBefore }, 'log-combat');
-    }
-    renderAll();
-    showBossResultModal(hpBefore, win, sim);
+    startBattle({
+      kind: 'boss',
+      onVictory: () => {
+        state.hero.gold += st.clearGold;
+        addLog('log.bossWin', {
+          name: objName(boss),
+          loss: Math.max(0, hpBefore - state.hero.hp),
+          gold: st.clearGold,
+        }, 'log-gold');
+        renderAll();
+        showBossVictoryModal();
+      },
+      onDefeat: () => {
+        addLog('log.bossLose', { name: objName(boss), loss: hpBefore, hp: hpBefore }, 'log-combat');
+        showEndModal(false, 'end.reasonCombat', { name: objName(boss), loss: hpBefore });
+      },
+    });
   }
 
-  function showBossResultModal(hpBefore, win, sim) {
+  function showBossVictoryModal() {
     const st = STAGES[state.stageIdx];
     const boss = st.boss;
     const isFinalStage = state.stageIdx >= STAGES.length - 1;
 
     openModal(
       `
-      <h2 class="modal-title">${t(win ? 'modal.bossWin' : 'modal.bossLose', { name: objName(boss) })}</h2>
+      <h2 class="modal-title">${t('modal.bossWin', { name: objName(boss) })}</h2>
       <p class="modal-sub">${isJa() && boss.descJa ? boss.descJa : boss.desc}</p>
-      <div class="duel-box">
-        <div class="duel-versus">
-          <div class="duel-fighter">
-            <strong>${t('modal.duelHero')}</strong>
-            <span>${t('modal.duelStats', { hp: hpBefore, atk: state.hero.atk, def: state.hero.def })}</span>
-          </div>
-          <span class="badge ${win ? 'badge-ok' : 'badge-danger'}">VS</span>
-          <div class="duel-fighter">
-            <strong>${objName(boss)}</strong>
-            <span>${t('modal.duelBossStats', { hp: boss.hp, atk: boss.atk, def: boss.def })}</span>
-          </div>
-        </div>
-        <p style="font-size:12.5px; color: var(--text-dim); text-align:center;">
-          ${t('modal.duelLine', { dmg: sim.heroHitDmg, hits: sim.hitsToKill, n: sim.enemyAttacks, dmg2: sim.enemyHitDmg })}
-          <b style="color:${win ? 'var(--emerald)' : '#ff7a7a'}">${t('modal.duelLoss', { loss: sim.hpLoss })}</b>
-        </p>
-      </div>
-      ${
-        win
-          ? `<p class="modal-sub" style="margin-bottom:4px;">${
-              isFinalStage ? t('modal.winNoteFinal') : t('modal.winNoteNext', { gold: st.clearGold })
-            }</p>`
-          : `<p class="modal-sub" style="margin-bottom:4px;">${t('modal.loseNote')}</p>`
-      }
+      <p class="modal-sub" style="margin-bottom:4px;">
+        ${isFinalStage ? t('modal.winNoteFinal') : t('modal.winNoteNext', { gold: st.clearGold })}
+      </p>
       <div class="modal-footer">
         ${
-          win
-            ? isFinalStage
-              ? `<button class="btn btn-primary" id="btnBossAllClear">${t('modal.playAgain')}</button>`
-              : `<button class="btn btn-primary" id="btnEnterWorkshop">${t('modal.toWorkshop')}</button>`
-            : `<button class="btn btn-ghost" id="btnBossRetryStage">${t('modal.retryStage')}</button>
-               <button class="btn btn-primary" id="btnBossRestartRun">${t('modal.newRun')}</button>`
+          isFinalStage
+            ? `<button class="btn btn-primary" id="btnBossAllClear">${t('modal.playAgain')}</button>`
+            : `<button class="btn btn-primary" id="btnEnterWorkshop">${t('modal.toWorkshop')}</button>`
         }
       </div>
     `,
       [],
-      () => showBossResultModal(hpBefore, win, sim)
+      () => showBossVictoryModal()
     );
 
-    if (win) {
-      if (isFinalStage) {
-        document.getElementById('btnBossAllClear').onclick = () => startNewRun();
-      } else {
-        document.getElementById('btnEnterWorkshop').onclick = () => {
-          state.workshopFreeTokens = 1;
-          state.workshopPreviewOnly = false;
-          state.workshopDieIdx = 0;
-          state.workshopSelectedSlot = 0;
-          openDiceWorkshopModal();
-        };
-      }
+    if (isFinalStage) {
+      document.getElementById('btnBossAllClear').onclick = () => startNewRun();
     } else {
-      document.getElementById('btnBossRetryStage').onclick = () => initStage(state.stageIdx, true);
-      document.getElementById('btnBossRestartRun').onclick = () => startNewRun();
+      document.getElementById('btnEnterWorkshop').onclick = () => {
+        state.workshopFreeTokens = 1;
+        state.workshopPreviewOnly = false;
+        state.workshopDieIdx = 0;
+        state.workshopSelectedSlot = 0;
+        openDiceWorkshopModal();
+      };
     }
   }
-
   function showEndModal(victory, reasonKey, reasonParams) {
     state.phase = 'ENDED';
     openModal(
@@ -1609,6 +1668,469 @@
     );
     document.getElementById('btnEndRetryStage').onclick = () => initStage(state.stageIdx, true);
     document.getElementById('btnEndNewRun').onclick = () => startNewRun();
+  }
+
+  // =========================================================================
+  // 回合制骰子战斗系统（企画書準拠：共通4ダイス一斉ロール × 敵インテントダイス）
+  // =========================================================================
+  // state.battle 非空时屏蔽地图输入，战斗覆盖层接管交互
+  // battle = {
+  //   kind, faceKey, enemy:{name,hp,maxHp,icon,dieFaces,atkBuff},
+  //   round, heroShield, enemyShield, dice:[{dieIdx,faceId,used}], enemyFaceId,
+  //   selected, log[], phase:'player'|'won'|'lost', onVictory, onDefeat
+  // }
+
+  function battleAtkBonus() {
+    return Math.max(0, Math.floor((state.hero.atk - 10) / 3));
+  }
+
+  function battleDefReduction() {
+    return Math.floor(state.hero.def / 2);
+  }
+
+  function battleLog(key, params, cls) {
+    state.battle.log.unshift({ key, params: params || {}, cls: cls || '' });
+    if (state.battle.log.length > 30) state.battle.log.pop();
+  }
+
+  function getEnemyIntentFace() {
+    const b = state.battle;
+    return b.enemy.dieFaces[b.enemyFaceId];
+  }
+
+  function intentFaceText(face) {
+    if (face.kind === 'atk') return t('bt.intentAtk', { v: face.v + (state.battle.enemy.atkBuff || 0) });
+    if (face.kind === 'def') return t('bt.intentDef', { v: face.v });
+    return t('bt.intentBuff', { v: face.v });
+  }
+
+  function startBattle(cfg) {
+    const stageIdx = state.stageIdx;
+    const scale = STAGES[stageIdx].enemyScale;
+    let enemy;
+    if (cfg.kind === 'boss') {
+      const st = STAGES[stageIdx];
+      enemy = {
+        name: objName(st.boss),
+        hp: st.boss.hp,
+        maxHp: st.boss.hp,
+        icon: 'boss',
+        dieFaces: BOSS_BATTLE_PROFILES[Math.min(stageIdx, BOSS_BATTLE_PROFILES.length - 1)].dieFaces,
+        atkBuff: 0,
+      };
+    } else {
+      const tpl = FACE_TEMPLATES[cfg.faceKey];
+      const prof = ENEMY_BATTLE_PROFILES[cfg.faceKey];
+      const hp = Math.round(prof.baseHp * scale);
+      const dmgScale = 1 + stageIdx * 0.3;
+      enemy = {
+        name: tplName(tpl),
+        hp,
+        maxHp: hp,
+        icon: tpl.icon,
+        dieFaces: prof.dieFaces.map((f) => ({
+          kind: f.kind,
+          v: f.kind === 'atk' ? Math.round(f.v * dmgScale) : f.v,
+        })),
+        atkBuff: 0,
+      };
+    }
+
+    state.battle = {
+      kind: cfg.kind,
+      faceKey: cfg.faceKey || null,
+      enemy,
+      round: 1,
+      heroShield: 0,
+      enemyShield: 0,
+      dice: [],
+      enemyFaceId: 0,
+      selected: null,
+      log: [],
+      phase: 'player',
+      triggersEvent: cfg.triggersEvent || false,
+      onVictory: cfg.onVictory || null,
+      onDefeat: cfg.onDefeat || null,
+    };
+
+    closeModal();
+    sfxCombat();
+    battleLog('bt.logStart', { name: enemy.name }, 'bl-warn');
+    rollBattleRound(true);
+    document.getElementById('battleOverlay').classList.remove('hidden');
+    renderBattle();
+  }
+
+  function rollBattleRound(isFirst = false) {
+    const b = state.battle;
+    b.heroShield = 0; // 己方护盾在己方回合开始时清零（StS式）
+    b.selected = null;
+    // 共通4ダイス一斉ロール
+    b.dice = state.diceBag.map((d, i) => ({
+      dieIdx: i,
+      faceId: Math.floor(Math.random() * 6),
+      used: false,
+    }));
+    // 敵インテントダイス同時ロール
+    b.enemyFaceId = Math.floor(Math.random() * 6);
+    if (!isFirst) {
+      battleLog('bt.logRound', { n: b.round }, '');
+    }
+  }
+
+  // —— 玩家操作：2-step（选骰 → 选目标） ——
+  function handleTrayDieClick(i) {
+    const b = state.battle;
+    if (!b || b.phase !== 'player') return;
+    const die = b.dice[i];
+    if (!die || die.used) return;
+
+    // 若已选中重掷/翻面且目标是托盘骰：作为干预目标
+    if (b.selected !== null && b.selected !== i) {
+      const selEff = getDieBattleEffect(b.dice[b.selected]);
+      if (selEff && (selEff.type === 'reroll' || selEff.type === 'flip')) {
+        applyInterventionOnPlayerDie(i);
+        return;
+      }
+    }
+
+    if (b.selected === i) {
+      b.selected = null; // 再点取消
+      renderBattle();
+      return;
+    }
+
+    const eff = getDieBattleEffect(die);
+    if (!eff) return;
+
+    if (eff.type === 'defend' || eff.type === 'heal') {
+      executeSelfEffect(i);
+    } else {
+      // attack/hybrid/reroll/flip 需要第二步选择目标
+      b.selected = i;
+      sfxRotate();
+      renderBattle();
+    }
+  }
+
+  function getDieBattleEffect(die) {
+    const faceKey = state.diceBag[die.dieIdx].faces[die.faceId];
+    return { ...FACE_BATTLE_EFFECTS[faceKey], faceKey, faceNum: die.faceId + 1, dieIdx: die.dieIdx };
+  }
+
+  function executeSelfEffect(i) {
+    const b = state.battle;
+    const die = b.dice[i];
+    const eff = getDieBattleEffect(die);
+    die.used = true;
+    b.selected = null;
+
+    if (eff.type === 'defend') {
+      b.heroShield += eff.shield;
+      sfxGood();
+      battleLog('bt.logDefend', { v: eff.shield, num: eff.faceNum }, 'bl-good');
+    } else if (eff.type === 'heal') {
+      const before = state.hero.hp;
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + eff.heal);
+      sfxGood();
+      battleLog('bt.logHeal', { v: state.hero.hp - before, num: eff.faceNum }, 'bl-good');
+    }
+    renderBattle();
+  }
+
+  function executeAttackOnEnemy() {
+    const b = state.battle;
+    if (!b || b.phase !== 'player' || b.selected === null) return;
+    const die = b.dice[b.selected];
+    const eff = getDieBattleEffect(die);
+    if (eff.type !== 'attack' && eff.type !== 'hybrid') return;
+
+    die.used = true;
+    b.selected = null;
+
+    let dmg = eff.dmg + battleAtkBonus();
+    const absorbed = Math.min(b.enemyShield, dmg);
+    b.enemyShield -= absorbed;
+    const dealt = dmg - absorbed;
+    b.enemy.hp = Math.max(0, b.enemy.hp - dealt);
+    sfxCombat();
+
+    if (eff.type === 'hybrid') {
+      b.heroShield += eff.shield;
+      battleLog('bt.logHybrid', { num: eff.faceNum, dmg: dealt, shield: eff.shield }, 'bl-hit');
+    } else {
+      battleLog('bt.logAttack', { num: eff.faceNum, dmg: dealt, absorbed }, 'bl-hit');
+    }
+
+    if (b.enemy.hp <= 0) {
+      winBattle();
+    }
+    renderBattle();
+  }
+
+  function applyInterventionOnEnemyDie() {
+    const b = state.battle;
+    if (!b || b.phase !== 'player' || b.selected === null) return;
+    const die = b.dice[b.selected];
+    const eff = getDieBattleEffect(die);
+    if (eff.type !== 'reroll' && eff.type !== 'flip') return;
+
+    die.used = true;
+    b.selected = null;
+
+    const beforeNum = b.enemyFaceId + 1;
+    if (eff.type === 'reroll') {
+      b.enemyFaceId = Math.floor(Math.random() * 6);
+      sfxRoll();
+      battleLog('bt.logRerollEnemy', { before: beforeNum, after: b.enemyFaceId + 1 }, 'bl-good');
+    } else {
+      b.enemyFaceId = CUBE_SLOT_META[b.enemyFaceId].oppId;
+      sfxRotate();
+      battleLog('bt.logFlipEnemy', { before: beforeNum, after: b.enemyFaceId + 1 }, 'bl-good');
+    }
+    renderBattle();
+  }
+
+  function applyInterventionOnPlayerDie(targetIdx) {
+    const b = state.battle;
+    if (!b || b.phase !== 'player' || b.selected === null) return;
+    const srcDie = b.dice[b.selected];
+    const eff = getDieBattleEffect(srcDie);
+    if (eff.type !== 'reroll' && eff.type !== 'flip') return;
+    const target = b.dice[targetIdx];
+    if (!target || target.used) return;
+
+    srcDie.used = true;
+    b.selected = null;
+
+    const beforeNum = target.faceId + 1;
+    if (eff.type === 'reroll') {
+      target.faceId = Math.floor(Math.random() * 6);
+      sfxRoll();
+      battleLog('bt.logRerollSelf', { before: beforeNum, after: target.faceId + 1 }, 'bl-good');
+    } else {
+      target.faceId = CUBE_SLOT_META[target.faceId].oppId;
+      sfxRotate();
+      battleLog('bt.logFlipSelf', { before: beforeNum, after: target.faceId + 1 }, 'bl-good');
+    }
+    renderBattle();
+  }
+
+  function endPlayerTurn() {
+    const b = state.battle;
+    if (!b || b.phase !== 'player') return;
+    b.selected = null;
+    b.enemyShield = 0; // 敌方护盾在其行动开始时清零（覆盖的是刚过去的玩家回合）
+
+    // 敌方执行意图骰
+    const face = getEnemyIntentFace();
+    const faceNum = b.enemyFaceId + 1;
+    if (face.kind === 'atk') {
+      const raw = face.v + (b.enemy.atkBuff || 0);
+      const reduced = Math.max(0, raw - battleDefReduction());
+      const absorbed = Math.min(b.heroShield, reduced);
+      b.heroShield -= absorbed;
+      const hpLoss = reduced - absorbed;
+      state.hero.hp = Math.max(0, state.hero.hp - hpLoss);
+      sfxCombat();
+      battleLog('bt.logEnemyAtk', { num: faceNum, raw, absorbed, loss: hpLoss }, hpLoss > 0 ? 'bl-warn' : 'bl-good');
+    } else if (face.kind === 'def') {
+      b.enemyShield += face.v;
+      battleLog('bt.logEnemyDef', { num: faceNum, v: face.v }, '');
+    } else {
+      b.enemy.atkBuff = (b.enemy.atkBuff || 0) + face.v;
+      battleLog('bt.logEnemyBuff', { num: faceNum, v: face.v }, 'bl-warn');
+    }
+
+    if (state.hero.hp <= 0) {
+      loseBattle();
+      renderBattle();
+      return;
+    }
+
+    b.round += 1;
+    rollBattleRound();
+    renderBattle();
+  }
+
+  function winBattle() {
+    const b = state.battle;
+    b.phase = 'won';
+    sfxGood();
+    battleLog('bt.logWin', { name: b.enemy.name }, 'bl-good');
+  }
+
+  function loseBattle() {
+    const b = state.battle;
+    b.phase = 'lost';
+    battleLog('bt.logLose', {}, 'bl-warn');
+  }
+
+  function closeBattleAndContinue() {
+    const b = state.battle;
+    if (!b || (b.phase !== 'won' && b.phase !== 'lost')) return;
+    const won = b.phase === 'won';
+    const onVictory = b.onVictory;
+    const onDefeat = b.onDefeat;
+    document.getElementById('battleOverlay').classList.add('hidden');
+    state.battle = null;
+    renderAll();
+    if (won && onVictory) onVictory();
+    if (!won && onDefeat) onDefeat();
+  }
+
+  // —— 战斗 UI 渲染 ——
+  function battleEffectBadgeText(eff) {
+    switch (eff.type) {
+      case 'attack': return `${t('be.atk')}${eff.dmg + battleAtkBonus()}`;
+      case 'hybrid': return `${t('be.atk')}${eff.dmg + battleAtkBonus()}+${t('be.def')}${eff.shield}`;
+      case 'defend': return `${t('be.def')}${eff.shield}`;
+      case 'heal': return `${t('be.heal')}${eff.heal}`;
+      case 'reroll': return t('be.reroll');
+      case 'flip': return t('be.flip');
+      default: return '';
+    }
+  }
+
+  function renderBattle() {
+    const b = state.battle;
+    if (!b) return;
+    const overlay = document.getElementById('battleOverlay');
+    if (overlay.classList.contains('hidden')) return;
+
+    const enemyHpPct = Math.max(0, (b.enemy.hp / b.enemy.maxHp) * 100);
+    const heroHpPct = Math.max(0, (state.hero.hp / state.hero.maxHp) * 100);
+    const intent = getEnemyIntentFace();
+    const intentNum = b.enemyFaceId + 1;
+    const selEff = b.selected !== null ? getDieBattleEffect(b.dice[b.selected]) : null;
+    const selectingAttack = selEff && (selEff.type === 'attack' || selEff.type === 'hybrid');
+    const selectingIntervene = selEff && (selEff.type === 'reroll' || selEff.type === 'flip');
+
+    // 敌方六面扫描面板
+    const scanHtml = b.enemy.dieFaces
+      .map((f, idx) => {
+        const cur = idx === b.enemyFaceId;
+        const opp = CUBE_SLOT_META[idx].oppId + 1;
+        let txt;
+        if (f.kind === 'atk') txt = t('bt.scanAtk', { v: f.v });
+        else if (f.kind === 'def') txt = t('bt.scanDef', { v: f.v });
+        else txt = t('bt.scanBuff', { v: f.v });
+        return `<div class="scan-row ${cur ? 'scan-cur' : ''} ${f.kind === 'atk' && f.v >= 13 ? 'scan-big' : ''}">
+          <span class="scan-num">${idx + 1}</span><span>${txt}</span><span class="scan-opp">↔${opp}</span>
+        </div>`;
+      })
+      .join('');
+
+    // 托盘骰子
+    const trayHtml = b.dice
+      .map((die, i) => {
+        const eff = getDieBattleEffect(die);
+        const tpl = FACE_TEMPLATES[eff.faceKey];
+        const isSel = b.selected === i;
+        const targetable = selectingIntervene && !die.used && !isSel;
+        return `
+        <div class="b-tray-die type-${eff.type} ${die.used ? 'b-used' : ''} ${isSel ? 'b-selected' : ''} ${targetable ? 'b-targetable' : ''}"
+             data-tray-idx="${i}">
+          <span class="b-die-num">${die.faceId + 1}</span>
+          <span class="b-die-icon" style="color:${categoryColor(tpl.category)}">${getSvgIcon(tpl.icon, 20)}</span>
+          <span class="b-die-eff">${battleEffectBadgeText(eff)}</span>
+          <span class="b-die-src">${dieShort(state.diceBag[die.dieIdx])}</span>
+        </div>`;
+      })
+      .join('');
+
+    const logHtml = b.log
+      .slice(0, 3)
+      .map((l) => `<div class="bl-line ${l.cls}">${t(l.key, l.params)}</div>`)
+      .join('');
+
+    let hintText;
+    if (b.phase === 'won') hintText = t('bt.hintWon');
+    else if (b.phase === 'lost') hintText = t('bt.hintLost');
+    else if (selectingAttack) hintText = t('bt.hintAttack');
+    else if (selectingIntervene) hintText = selEff.type === 'reroll' ? t('bt.hintReroll') : t('bt.hintFlip');
+    else hintText = t('bt.hintIdle');
+
+    overlay.innerHTML = `
+      <div class="battle-stage-box">
+        <div class="battle-topbar">
+          <h2 class="battle-title">${t(b.kind === 'boss' ? 'bt.titleBoss' : 'bt.titleMob', { name: b.enemy.name })}</h2>
+          <span class="badge badge-accent">${t('bt.round', { n: b.round })}</span>
+        </div>
+
+        <div class="battle-field">
+          <div class="b-side b-hero-side" id="bHeroPanel">
+            <div class="b-figure b-hero-figure">勇</div>
+            <div class="b-name">${t('modal.duelHero')}</div>
+            <div class="b-hpbar"><div class="b-hpfill" style="width:${heroHpPct}%"></div></div>
+            <div class="b-hpnum">HP ${state.hero.hp} / ${state.hero.maxHp}</div>
+            <div class="b-substats">
+              <span class="b-shield-badge ${b.heroShield > 0 ? 'on' : ''}">${t('bt.shield')} ${b.heroShield}</span>
+              <span class="b-stat-mini">ATK ${state.hero.atk}</span>
+              <span class="b-stat-mini">DEF ${state.hero.def}</span>
+            </div>
+          </div>
+
+          <div class="b-center-col">
+            <div class="b-vs">VS</div>
+            <div class="battle-log-strip">${logHtml}</div>
+          </div>
+
+          <div class="b-side b-enemy-side ${selectingAttack ? 'b-targetable-enemy' : ''}" id="bEnemyPanel">
+            <div class="b-intent-wrap">
+              <div class="b-intent-die intent-${intent.kind} ${selectingIntervene ? 'b-targetable' : ''}" id="bIntentDie">
+                <span class="b-die-num">${intentNum}</span>
+                <span class="b-intent-txt">${intentFaceText(intent)}</span>
+                <span class="b-intent-cap">${t('bt.intentCap')}</span>
+              </div>
+              <div class="b-scan-panel">${scanHtml}</div>
+            </div>
+            <div class="b-figure b-enemy-figure">${getSvgIcon(b.enemy.icon, 54)}</div>
+            <div class="b-name">${b.enemy.name}</div>
+            <div class="b-hpbar enemy"><div class="b-hpfill" style="width:${enemyHpPct}%"></div></div>
+            <div class="b-hpnum">HP ${b.enemy.hp} / ${b.enemy.maxHp}</div>
+            <div class="b-substats">
+              <span class="b-shield-badge ${b.enemyShield > 0 ? 'on' : ''}">${t('bt.shield')} ${b.enemyShield}</span>
+              ${b.enemy.atkBuff ? `<span class="b-stat-mini b-buff">ATK+${b.enemy.atkBuff}</span>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-hint" id="battleHint">${hintText}</div>
+
+        <div class="battle-tray-row">
+          <div class="b-tray">${trayHtml}</div>
+          ${
+            b.phase === 'player'
+              ? `<button class="btn btn-crimson b-endturn" id="btnEndTurn">${t('bt.endTurn')}</button>`
+              : `<button class="btn btn-primary b-endturn" id="btnBattleContinue">${t(b.phase === 'won' ? 'bt.continueWin' : 'bt.continueLose')}</button>`
+          }
+        </div>
+      </div>
+    `;
+
+    // 事件绑定
+    overlay.querySelectorAll('[data-tray-idx]').forEach((el) => {
+      el.onclick = () => handleTrayDieClick(Number(el.getAttribute('data-tray-idx')));
+    });
+    const enemyPanel = document.getElementById('bEnemyPanel');
+    if (enemyPanel) {
+      enemyPanel.onclick = (e) => {
+        if (e.target.closest('#bIntentDie')) return;
+        if (selectingAttack) executeAttackOnEnemy();
+      };
+    }
+    const intentDie = document.getElementById('bIntentDie');
+    if (intentDie) {
+      intentDie.onclick = (e) => {
+        e.stopPropagation();
+        if (selectingIntervene) applyInterventionOnEnemyDie();
+      };
+    }
+    const endBtn = document.getElementById('btnEndTurn');
+    if (endBtn) endBtn.onclick = endPlayerTurn;
+    const contBtn = document.getElementById('btnBattleContinue');
+    if (contBtn) contBtn.onclick = closeBattleAndContinue;
   }
 
   // =========================================================================
@@ -1861,16 +2383,26 @@
     document.getElementById('inspectorBody').innerHTML = bodyHtml;
   }
 
+  function enemyIntentFacesHtml(dieFaces) {
+    return dieFaces
+      .map((f, idx) => {
+        let txt;
+        if (f.kind === 'atk') txt = t('bt.scanAtk', { v: f.v });
+        else if (f.kind === 'def') txt = t('bt.scanDef', { v: f.v });
+        else txt = t('bt.scanBuff', { v: f.v });
+        const big = f.kind === 'atk' && f.v >= 13 ? ' style="color:#ff9aa5;font-weight:700;"' : '';
+        return `<span${big}>[${idx + 1}]${txt}</span>`;
+      })
+      .join(' ');
+  }
+
   function inspectTemplate(faceKey, contextNote = '') {
     const tpl = FACE_TEMPLATES[faceKey];
     if (!tpl) return;
     if (tpl.category === 'combat') {
-      const enemy = scaleEnemyForStage(tpl.baseEnemy, state.stageIdx);
+      const prof = ENEMY_BATTLE_PROFILES[faceKey];
+      const hp = Math.round(prof.baseHp * STAGES[state.stageIdx].enemyScale);
       const reward = scaleRewardForStage(tpl.reward, state.stageIdx);
-      const sim = simulateMagicTowerCombat(state.hero, enemy);
-      const verdict = sim.survivable
-        ? `<span class="ins-safe">${t('ins.verdictOk', { loss: sim.hpLoss, remain: sim.remainHp })}</span>`
-        : `<span class="ins-danger">${t('ins.verdictLethal', { loss: sim.hpLoss })}</span>`;
 
       const lootParts = [];
       if (reward.atk) lootParts.push(t('ins.gainAtk', { v: reward.atk }));
@@ -1883,10 +2415,12 @@
         t('ins.combatTag'),
         `
           <div class="ins-stat-line">
-            <span>${t('ins.statLine', { hp: enemy.hp, atk: enemy.atk, def: enemy.def })}</span>
+            <span>HP <b>${hp}</b></span>
           </div>
-          <div>${t('ins.simLine', { dmg: sim.heroHitDmg, hits: sim.hitsToKill, n: sim.enemyAttacks, dmg2: sim.enemyHitDmg })}</div>
-          <div>${verdict}</div>
+          <div>${t('ins.battleNote')}</div>
+          <div class="ins-highlight" style="font-size:11px; line-height:1.5;">
+            ${t('ins.intentTitle')}<br/>${enemyIntentFacesHtml(prof.dieFaces)}
+          </div>
           <div class="ins-highlight">${t('ins.loot', {
             gains: lootParts.join(''),
             extra: tpl.triggersEvent ? t('ins.extraEvent') : '',
@@ -1937,23 +2471,17 @@
     document.getElementById('combatCountText').textContent = `${state.foughtCombats} / ${avoided}`;
 
     const boss = st.boss;
-    const bossSim = simulateMagicTowerCombat(state.hero, boss);
+    const bossProf = BOSS_BATTLE_PROFILES[Math.min(state.stageIdx, BOSS_BATTLE_PROFILES.length - 1)];
+    const atkVals = bossProf.dieFaces.filter((f) => f.kind === 'atk').map((f) => f.v);
     document.getElementById('bossTitleText').textContent = t('boss.cardTitle', { name: objName(boss) });
     document.getElementById('bossHpText').textContent = boss.hp;
-    document.getElementById('bossAtkText').textContent = boss.atk;
-    document.getElementById('bossDefText').textContent = boss.def;
+    document.getElementById('bossAtkText').textContent = `${Math.min(...atkVals)} ~ ${Math.max(...atkVals)}`;
 
     const verdictBadge = document.getElementById('bossVerdictBadge');
-    const bossSimText = document.getElementById('bossSimText');
-    if (bossSim.survivable) {
-      verdictBadge.className = 'badge badge-ok';
-      verdictBadge.textContent = t('boss.canWin');
-      bossSimText.innerHTML = t('boss.simWin', { loss: bossSim.hpLoss, remain: bossSim.remainHp });
-    } else {
-      verdictBadge.className = 'badge badge-danger';
-      verdictBadge.textContent = t('boss.tooWeak');
-      bossSimText.innerHTML = t('boss.simLose', { loss: bossSim.hpLoss, gap: bossSim.hpLoss - state.hero.hp + 1 });
-    }
+    verdictBadge.className = 'badge badge-accent';
+    verdictBadge.textContent = t('boss.duelType');
+    document.getElementById('bossSimText').innerHTML =
+      `<b>${t('boss.intentPreview')}</b>${enemyIntentFacesHtml(bossProf.dieFaces)}<br/><br/>${t('boss.simNote')}`;
 
     document.getElementById('logList').innerHTML = state.logs
       .slice(0, 14)
@@ -2143,9 +2671,9 @@
         } else if (cell.kind === 'boss') {
           div.classList.add('cell-boss');
           const boss = STAGES[state.stageIdx].boss;
-          const bossSim = simulateMagicTowerCombat(state.hero, boss);
+          const bossProf = BOSS_BATTLE_PROFILES[Math.min(state.stageIdx, BOSS_BATTLE_PROFILES.length - 1)];
           div.innerHTML += `
-            <span class="dmg-badge ${bossSim.survivable ? 'safe' : 'lethal'}">-${bossSim.hpLoss}</span>
+            <span class="dmg-badge hp-badge">HP${boss.hp}</span>
             <div class="tile-icon-wrap" style="color:#ff6b7a">${getSvgIcon('boss', 22)}</div>
             <span class="tile-short-label">${t('grid.boss')}</span>
           `;
@@ -2156,12 +2684,10 @@
               `
                 <div class="ins-stat-line">
                   <span>HP <b>${boss.hp}</b></span>
-                  <span>ATK <b>${boss.atk}</b></span>
-                  <span>DEF <b>${boss.def}</b></span>
                 </div>
                 <div>${isJa() && boss.descJa ? boss.descJa : boss.desc}</div>
-                <div class="${bossSim.survivable ? 'ins-safe' : 'ins-danger'}">
-                  ${t('ins.bossLine', { loss: bossSim.hpLoss })}
+                <div class="ins-highlight" style="font-size:11px; line-height:1.5;">
+                  ${t('ins.intentTitle')}<br/>${enemyIntentFacesHtml(bossProf.dieFaces)}
                 </div>
               `
             );
@@ -2183,9 +2709,8 @@
             `;
           } else {
             if (!cell.visited && tpl.category === 'combat') {
-              const sim = simulateMagicTowerCombat(state.hero, scaleEnemyForStage(tpl.baseEnemy, state.stageIdx));
-              const cls = !sim.survivable ? 'lethal' : sim.hpLoss >= 25 ? 'warn' : 'safe';
-              div.innerHTML += `<span class="dmg-badge ${cls}">-${sim.hpLoss}</span>`;
+              const ehp = Math.round(ENEMY_BATTLE_PROFILES[cell.faceKey].baseHp * STAGES[state.stageIdx].enemyScale);
+              div.innerHTML += `<span class="dmg-badge hp-badge">HP${ehp}</span>`;
             }
             div.innerHTML += `
               <div class="tile-icon-wrap" style="color:${categoryColor(tpl.category)}">${getSvgIcon(tpl.icon, 20)}</div>
@@ -2252,9 +2777,8 @@
           div.innerHTML += `<span class="face-num-chip">${fNum}</span>`;
 
           if (tpl.category === 'combat') {
-            const sim = simulateMagicTowerCombat(state.hero, scaleEnemyForStage(tpl.baseEnemy, state.stageIdx));
-            const cls = !sim.survivable ? 'lethal' : sim.hpLoss >= 25 ? 'warn' : 'safe';
-            div.innerHTML += `<span class="dmg-badge ${cls}">-${sim.hpLoss}</span>`;
+            const ehp = Math.round(ENEMY_BATTLE_PROFILES[fKey].baseHp * STAGES[state.stageIdx].enemyScale);
+            div.innerHTML += `<span class="dmg-badge hp-badge">HP${ehp}</span>`;
           }
 
           if (tpl.category === 'empty_road') {
@@ -2298,9 +2822,8 @@
           div.innerHTML += `<span class="face-num-chip">${fNum}</span>`;
 
           if (tpl.category === 'combat') {
-            const sim = simulateMagicTowerCombat(state.hero, scaleEnemyForStage(tpl.baseEnemy, state.stageIdx));
-            const cls = !sim.survivable ? 'lethal' : sim.hpLoss >= 25 ? 'warn' : 'safe';
-            div.innerHTML += `<span class="dmg-badge ${cls}">-${sim.hpLoss}</span>`;
+            const ehp = Math.round(ENEMY_BATTLE_PROFILES[fKey].baseHp * STAGES[state.stageIdx].enemyScale);
+            div.innerHTML += `<span class="dmg-badge hp-badge">HP${ehp}</span>`;
           }
 
           if (tpl.category === 'empty_road') {
@@ -2460,15 +2983,14 @@
         isPlaced ? 'slot-unfolded' : '',
       ].join(' ');
 
-      let dmgText = item.posHint;
-      if (tpl.category === 'combat') {
-        const sim = simulateMagicTowerCombat(state.hero, scaleEnemyForStage(tpl.baseEnemy, state.stageIdx));
-        dmgText = `-${sim.hpLoss}`;
-      }
+      // 共通ダイス：展示该面在战斗中的效果（攻击/护盾/回复/重掷/翻面）
+      const btEff = FACE_BATTLE_EFFECTS[fKey];
+      const btColorMap = { attack: '#ff9d7a', hybrid: '#ff9d7a', defend: '#7ed4ff', heal: '#6fe3a5', reroll: '#ffd166', flip: '#d1a6ff' };
+      const btColor = btColorMap[btEff.type] || '#9aa8c2';
 
       card.innerHTML = `
         <span class="cf-num-badge">${fNum}</span>
-        <span class="cf-pos-hint" style="${tpl.category === 'combat' ? 'color:#ff8585;font-weight:700;' : ''}">${dmgText}</span>
+        <span class="cf-pos-hint" style="color:${btColor};font-weight:700;">${battleEffectBadgeText(btEff)}</span>
         ${
           isEmptyRoad
             ? `<span class="cf-title" style="color:#6e82a8; font-weight:500; margin-top:6px;">${t('grid.empty')}</span>`
@@ -2596,6 +3118,22 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    // 战斗覆盖层激活期间：键盘由战斗系统接管
+    if (state.battle) {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        handleTrayDieClick(Number(e.key) - 1);
+      } else if (e.key === 'Escape') {
+        state.battle.selected = null;
+        renderBattle();
+      } else if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        if (state.battle.phase === 'player') endPlayerTurn();
+        else closeBattleAndContinue();
+      }
+      return;
+    }
+
     if (!modalBackdrop.classList.contains('hidden')) {
       if (['1', '2', '3'].includes(e.key)) {
         const idx = Number(e.key) - 1;
@@ -2652,7 +3190,8 @@
   startNewRun();
 
   // 调试辅助：?autotest=1 自动铺出两颗骰子的道路（用于无头截图验证描边/连通）
-  if (new URLSearchParams(location.search).get('autotest')) {
+  const autotestMode = new URLSearchParams(location.search).get('autotest');
+  if (autotestMode) {
     setTimeout(() => {
       const unfoldUntilDone = (dirs) => {
         for (const d of dirs) {
@@ -2670,6 +3209,32 @@
       placeAnchorByDir('south');
       unfoldUntilDone(['south','south','south','south','south','east','east','north','west','west']);
       if (state.unfolded.length === 6) confirmUnfoldedRoad();
+
+      // ?autotest=battle：直接触发一场战斗并自动操作（验证战斗引擎与UI全流程）
+      if (autotestMode === 'battle') {
+        setTimeout(() => {
+          startBattle({ kind: 'mob', faceKey: 'combat_berserk', onVictory: () => {}, onDefeat: () => {} });
+          const autoTimer = setInterval(() => {
+            const b = state.battle;
+            if (!b) { clearInterval(autoTimer); return; }
+            if (b.phase !== 'player') return;
+            const intent = b.enemy.dieFaces[b.enemyFaceId];
+            const unused = b.dice
+              .map((d, i) => ({ d, i, eff: getDieBattleEffect(d) }))
+              .filter((x) => !x.d.used);
+            // 大招威胁：优先用翻面/重掷干预敌骰
+            if (intent.kind === 'atk' && intent.v >= 13) {
+              const tool = unused.find((x) => x.eff.type === 'flip') || unused.find((x) => x.eff.type === 'reroll');
+              if (tool) { b.selected = tool.i; applyInterventionOnEnemyDie(); return; }
+            }
+            const atk = unused.find((x) => x.eff.type === 'attack' || x.eff.type === 'hybrid');
+            if (atk) { b.selected = atk.i; executeAttackOnEnemy(); return; }
+            const self = unused.find((x) => x.eff.type === 'defend' || x.eff.type === 'heal');
+            if (self) { executeSelfEffect(self.i); return; }
+            endPlayerTurn();
+          }, 240);
+        }, 500);
+      }
     }, 300);
   }
 })();

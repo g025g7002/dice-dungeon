@@ -95,8 +95,7 @@
           </div>
           <div class="boss-stats-row">
             <span>HP <b id="bossHpText"></b></span>
-            <span>ATK <b id="bossAtkText"></b></span>
-            <span>DEF <b id="bossDefText"></b></span>
+            <span><i data-i18n="boss.rangeLabel" style="font-style:normal;">意图伤害</i> <b id="bossAtkText"></b></span>
           </div>
           <div class="boss-sim-note" id="bossSimText"></div>
         </section>
@@ -217,6 +216,9 @@
       <!-- 动态内容 -->
     </div>
   </div>
+
+  <!-- 回合制骰子战斗覆盖层（固定侧视战斗台，内容由 game.js renderBattle 渲染） -->
+  <div class="battle-overlay hidden" id="battleOverlay"></div>
 
   <script src="i18n.js"></script>
   <script src="game.js"></script>
