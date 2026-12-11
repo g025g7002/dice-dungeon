@@ -380,7 +380,7 @@
         titleJa: '①キャッシュダイス',
         shortTitle: '①缓存',
         shortTitleJa: '①キャッシュ',
-        faces: ['empty_road', 'combat_skirmisher', 'treasure_basic', 'empty_road', 'combat_armored', 'empty_road'],
+        faces: ['empty_road', 'combat_skirmisher', 'treasure_basic', 'event_basic', 'combat_armored', 'empty_road'],
       },
       {
         id: 1,
@@ -388,7 +388,7 @@
         titleJa: '②リペアダイス',
         shortTitle: '②修复',
         shortTitleJa: '②リペア',
-        faces: ['heal_basic', 'empty_road', 'combat_skirmisher', 'combat_berserk', 'empty_road', 'empty_road'],
+        faces: ['heal_basic', 'empty_road', 'combat_skirmisher', 'combat_berserk', 'combat_shrine_guard', 'empty_road'],
       },
       {
         id: 2,
@@ -396,7 +396,7 @@
         titleJa: '③异象ダイス',
         shortTitle: '③异象',
         shortTitleJa: '③异象',
-        faces: ['empty_road', 'combat_skirmisher', 'empty_road', 'empty_road', 'combat_berserk', 'combat_shrine_guard'],
+        faces: ['empty_road', 'combat_skirmisher', 'event_basic', 'empty_road', 'combat_berserk', 'combat_shrine_guard'],
       },
       {
         id: 3,
@@ -404,7 +404,7 @@
         titleJa: '④戦闘ダイス',
         shortTitle: '④战斗',
         shortTitleJa: '④戦闘',
-        faces: ['combat_skirmisher', 'empty_road', 'combat_armored', 'empty_road', 'empty_road', 'combat_berserk'],
+        faces: ['combat_skirmisher', 'empty_road', 'combat_armored', 'event_basic', 'empty_road', 'combat_berserk'],
       },
     ];
   }
