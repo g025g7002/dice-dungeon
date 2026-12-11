@@ -41,7 +41,7 @@
       boss: {
         name: '扇区防卫核',
         nameJa: 'セクタ防衛核',
-        hp: 92,
+        hp: 140,
         atk: 22,
         def: 9,
         desc: '镇守扇区边缘的防卫核心。若逃避过多战斗导致攻防不足，将无法击穿其装甲。',
@@ -52,14 +52,14 @@
       index: 1,
       name: '过热扇区',
       nameJa: '過熱セクタ',
-      enemyScale: 1.45,
+      enemyScale: 1.55,
       rewardScale: 1.35,
       clearGold: 50,
       entryHeal: 35,
       boss: {
         name: '净化执行体',
         nameJa: 'パージ実行体',
-        hp: 150,
+        hp: 235,
         atk: 36,
         def: 18,
         desc: '掌管过热清除程序的监察执行体，善用改造后的骰子规划路线方能取胜。',
@@ -70,14 +70,14 @@
       index: 2,
       name: '核心领域',
       nameJa: '中枢領域',
-      enemyScale: 1.92,
+      enemyScale: 2.2,
       rewardScale: 1.7,
       clearGold: 80,
       entryHeal: 45,
       boss: {
         name: '暴走中枢AI',
         nameJa: '暴走中枢AI',
-        hp: 220,
+        hp: 340,
         atk: 52,
         def: 28,
         desc: '暴走的中枢 AI 本体。合理利用分岔规避与攻防成长，完成核心重启的最后一战。',
@@ -284,69 +284,69 @@
   const FACE_BATTLE_EFFECTS = {
     empty_road:          { type: 'attack', dmg: 4 },
     combat_skirmisher:   { type: 'attack', dmg: 8 },
-    combat_armored:      { type: 'defend', shield: 7 },
+    combat_armored:      { type: 'defend', shield: 6 },
     combat_berserk:      { type: 'attack', dmg: 13 },
     combat_shrine_guard: { type: 'reroll' },
-    treasure_basic:      { type: 'defend', shield: 5 },
-    treasure_royal:      { type: 'defend', shield: 11 },
-    heal_basic:          { type: 'heal', heal: 7 },
-    heal_sacred:         { type: 'heal', heal: 13 },
+    treasure_basic:      { type: 'defend', shield: 4 },
+    treasure_royal:      { type: 'defend', shield: 9 },
+    heal_basic:          { type: 'heal', heal: 5 },
+    heal_sacred:         { type: 'heal', heal: 9 },
     event_basic:         { type: 'flip' },
     combat_bounty:       { type: 'attack', dmg: 10 },
     combat_duelist:      { type: 'attack', dmg: 12 },
-    combat_paladin:      { type: 'hybrid', dmg: 5, shield: 5 },
+    combat_paladin: { type: 'hybrid', dmg: 5, shield: 4 },
   };
 
   // 敌人意图骰配置（6面，无空过面；大招置于6番[idx5]、弱攻击置于1番[idx0]，翻转反制才有意义）
   // kind: atk=直接伤害 / def=敌方获得护盾 / buff=本场战斗敌方攻击永久+N
   const ENEMY_BATTLE_PROFILES = {
     combat_skirmisher: {
-      baseHp: 30,
-      dieFaces: [
-        { kind: 'atk', v: 4 }, { kind: 'atk', v: 5 }, { kind: 'atk', v: 6 },
-        { kind: 'def', v: 4 }, { kind: 'atk', v: 5 }, { kind: 'atk', v: 7 },
-      ],
-    },
-    combat_armored: {
       baseHp: 34,
       dieFaces: [
-        { kind: 'atk', v: 5 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 8 },
-        { kind: 'def', v: 4 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 9 },
+        { kind: 'atk', v: 5 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 7 },
+        { kind: 'def', v: 4 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 9 },
       ],
     },
-    combat_berserk: {
+        combat_armored: {
+      baseHp: 44,
+      dieFaces: [
+        { kind: 'atk', v: 6 }, { kind: 'def', v: 6 }, { kind: 'atk', v: 9 },
+        { kind: 'def', v: 5 }, { kind: 'atk', v: 8 }, { kind: 'atk', v: 11 },
+      ],
+    },
+        combat_berserk: {
+      baseHp: 56,
+      dieFaces: [
+        { kind: 'atk', v: 7 }, { kind: 'atk', v: 10 }, { kind: 'atk', v: 9 },
+        { kind: 'atk', v: 12 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 18 },
+      ],
+    },
+        combat_shrine_guard: {
+      baseHp: 32,
+      dieFaces: [
+        { kind: 'atk', v: 5 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 9 },
+        { kind: 'buff', v: 3 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 11 },
+      ],
+    },
+        combat_bounty: {
+      baseHp: 46,
+      dieFaces: [
+        { kind: 'atk', v: 8 }, { kind: 'atk', v: 10 }, { kind: 'atk', v: 9 },
+        { kind: 'atk', v: 13 }, { kind: 'def', v: 6 }, { kind: 'atk', v: 13 },
+      ],
+    },
+        combat_duelist: {
       baseHp: 42,
       dieFaces: [
-        { kind: 'atk', v: 5 }, { kind: 'atk', v: 9 }, { kind: 'atk', v: 8 },
-        { kind: 'atk', v: 10 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 15 },
+        { kind: 'atk', v: 7 }, { kind: 'atk', v: 9 }, { kind: 'atk', v: 12 },
+        { kind: 'atk', v: 10 }, { kind: 'atk', v: 8 }, { kind: 'atk', v: 15 },
       ],
     },
-    combat_shrine_guard: {
-      baseHp: 28,
+        combat_paladin: {
+      baseHp: 48,
       dieFaces: [
-        { kind: 'atk', v: 4 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 8 },
-        { kind: 'buff', v: 2 }, { kind: 'atk', v: 6 }, { kind: 'atk', v: 9 },
-      ],
-    },
-    combat_bounty: {
-      baseHp: 34,
-      dieFaces: [
-        { kind: 'atk', v: 6 }, { kind: 'atk', v: 9 }, { kind: 'atk', v: 8 },
-        { kind: 'atk', v: 12 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 11 },
-      ],
-    },
-    combat_duelist: {
-      baseHp: 32,
-      dieFaces: [
-        { kind: 'atk', v: 6 }, { kind: 'atk', v: 8 }, { kind: 'atk', v: 11 },
-        { kind: 'atk', v: 9 }, { kind: 'atk', v: 7 }, { kind: 'atk', v: 13 },
-      ],
-    },
-    combat_paladin: {
-      baseHp: 32,
-      dieFaces: [
-        { kind: 'atk', v: 5 }, { kind: 'def', v: 6 }, { kind: 'atk', v: 9 },
-        { kind: 'atk', v: 8 }, { kind: 'def', v: 5 }, { kind: 'atk', v: 10 },
+        { kind: 'atk', v: 6 }, { kind: 'def', v: 7 }, { kind: 'atk', v: 10 },
+        { kind: 'atk', v: 9 }, { kind: 'def', v: 6 }, { kind: 'atk', v: 12 },
       ],
     },
   };
@@ -354,20 +354,20 @@
   const BOSS_BATTLE_PROFILES = [
     {
       dieFaces: [
-        { kind: 'atk', v: 8 }, { kind: 'atk', v: 11 }, { kind: 'atk', v: 13 },
-        { kind: 'buff', v: 3 }, { kind: 'atk', v: 10 }, { kind: 'atk', v: 18 },
+        { kind: 'atk', v: 10 }, { kind: 'atk', v: 13 }, { kind: 'atk', v: 15 },
+        { kind: 'buff', v: 4 }, { kind: 'atk', v: 12 }, { kind: 'atk', v: 22 },
       ],
     },
     {
       dieFaces: [
-        { kind: 'atk', v: 11 }, { kind: 'atk', v: 14 }, { kind: 'atk', v: 16 },
-        { kind: 'def', v: 6 }, { kind: 'buff', v: 4 }, { kind: 'atk', v: 22 },
+        { kind: 'atk', v: 14 }, { kind: 'atk', v: 17 }, { kind: 'atk', v: 20 },
+        { kind: 'def', v: 8 }, { kind: 'buff', v: 5 }, { kind: 'atk', v: 28 },
       ],
     },
     {
       dieFaces: [
-        { kind: 'atk', v: 13 }, { kind: 'atk', v: 16 }, { kind: 'atk', v: 19 },
-        { kind: 'buff', v: 4 }, { kind: 'atk', v: 15 }, { kind: 'atk', v: 26 },
+        { kind: 'atk', v: 17 }, { kind: 'atk', v: 20 }, { kind: 'atk', v: 24 },
+        { kind: 'buff', v: 5 }, { kind: 'atk', v: 19 }, { kind: 'atk', v: 34 },
       ],
     },
   ];
@@ -1699,11 +1699,11 @@
   // }
 
   function battleAtkBonus() {
-    return Math.max(0, Math.floor((state.hero.atk - 10) / 3));
+    return Math.max(0, Math.floor((state.hero.atk - 10) / 4));
   }
 
   function battleDefReduction() {
-    return Math.floor(state.hero.def / 2);
+    return Math.floor(state.hero.def / 3);
   }
 
   function battleLog(key, params, cls) {
@@ -1740,7 +1740,7 @@
       const tpl = FACE_TEMPLATES[cfg.faceKey];
       const prof = ENEMY_BATTLE_PROFILES[cfg.faceKey];
       const hp = Math.round(prof.baseHp * scale);
-      const dmgScale = 1 + stageIdx * 0.3;
+      const dmgScale = 1 + stageIdx * 0.45;
       enemy = {
         name: tplName(tpl),
         hp,
